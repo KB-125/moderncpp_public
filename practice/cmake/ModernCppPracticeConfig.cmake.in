@@ -1,0 +1,7 @@
+@PACKAGE_INIT@
+
+# find_package(ModernCppPractice) 的入口：只需要把导出文件 include 进来
+include("${CMAKE_CURRENT_LIST_DIR}/ModernCppPracticeTargets.cmake")
+
+# 检查调用方要求的组件（本工程目前没有可选组件，保留模板以便扩展）
+check_required_components(ModernCppPractice)

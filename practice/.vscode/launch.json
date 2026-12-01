@@ -1,0 +1,35 @@
+// .vscode/launch.json
+// 只保留一条「调试当前 launch target」的配置：
+//   - 目标由 CMake Tools 状态栏 / 命令面板的 "CMake: Set Launch/Debug Target" 选定，
+//     可用 ${command:cmake.launchTargetPath} 拿到对应可执行文件；
+//   - 构建交给 cmake.buildBeforeRun（settings.json 里为 true），按 F5 时只会增量构建
+//     你选中的那个目标，不再需要任何 preLaunchTask 脚本；
+//   - 只想运行不调试：Ctrl+F5（CMake: Run Without Debugging）或状态栏的 ▶ 按钮。
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "🐞 调试 CMake 目标（状态栏选中的 launch target）",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${command:cmake.launchTargetDirectory}",
+      "environment": [],
+      "console": "integratedTerminal",
+      "symbolSearchPath": "${workspaceFolder}/build"
+    },
+    {
+      "name": "🐞 调试 CMake 目标（停在 main 入口）",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [],
+      "stopAtEntry": true,
+      "cwd": "${command:cmake.launchTargetDirectory}",
+      "environment": [],
+      "console": "integratedTerminal"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  // .vscode/cpp.code-snippets
+  // 在 .cpp 里输入 ex / exstd 前缀 + Tab，就能生成带「CMake 配置期元数据」的示例骨架。
+  // 这两行注释不是普通注释：
+  //   // std: c++XX   -> practice_add_example() 给这个目标单独切标准
+  //   // expect: 文本 -> 生成 CTest 的 PASS_REGULAR_EXPRESSION 断言
+  "现代C++示例骨架": {
+    "scope": "cpp",
+    "prefix": "ex",
+    "body": [
+      "// 第${1:1}章 ${2:主题}（C++${3:20}）",
+      "// std: c++${3:20}",
+      "// expect: ${4:输出里必须出现的文本}",
+      "//（ctest 断言：运行输出里必须出现上一行的文本；注释里写的是正则，括号要转义）",
+      "#include <cstdio>",
+      "",
+      "int main() {",
+      "    ${0:// TODO: 在这里写这一章的示例}",
+      "    std::puts(\"hello, modern c++\");",
+      "    return 0;",
+      "}",
+      ""
+    ],
+    "description": "生成示例骨架：自动带 std/expect 两行元数据"
+  },
+  "只插入标准与断言标记": {
+    "scope": "cpp",
+    "prefix": "exstd",
+    "body": [
+      "// std: c++${1:20}",
+      "// expect: ${2:输出里必须出现的文本}",
+      "$0"
+    ],
+    "description": "已有文件里补 std / expect 标记"
+  },
+  "演示 practice::support（需要链接 practice::support）": {
+    "scope": "cpp",
+    "prefix": "exsup",
+    "body": [
+      "// std: c++${1:20}",
+      "// expect: ${2:ok}",
+      "#include <practice/support.hpp>",
+      "",
+      "int main() {",
+      "    practice::enable_utf8_console();",
+      "    practice::println(\"${3:ok}\");",
+      "    $0",
+      "    return 0;",
+      "}",
+      ""
+    ],
+    "description": "演示链接 practice::support 的示例"
+  }
+}

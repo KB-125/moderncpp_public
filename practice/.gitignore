@@ -1,0 +1,15 @@
+# 构建产物
+build/
+out/
+.vs/
+*.exe
+*.obj
+*.pdb
+*.ilk
+
+# CMake Tools 生成的 IntelliSense 数据库（每次 Configure 会重新生成）
+compile_commands.json
+
+# 构建目录之外只有源码和配置，都应提交；
+# 如需忽略个人调试配置，取消下面一行注释即可。
+# .vscode/*.local.json

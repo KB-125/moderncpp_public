@@ -1,0 +1,161 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "所有预设的公共部分：生成器、输出目录、编译数据库、全局选项",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/build/install/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "PRACTICE_BUILD_EXAMPLES": "ON",
+        "PRACTICE_ENABLE_PCH": "ON",
+        "PRACTICE_CHECK_COMPILER_FEATURES": "ON"
+      }
+    },
+    {
+      "name": "clang-cl",
+      "hidden": true,
+      "inherits": "base",
+      "description": "clang-cl：不需要 vcvars，终端里可直接构建（默认工具链）",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang-cl"
+      }
+    },
+    {
+      "name": "msvc",
+      "hidden": true,
+      "inherits": "base",
+      "description": "MSVC：需要 Visual Studio 开发环境（VSCode 的 CMake Tools 会自动准备）",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "clang-cl-debug",
+      "displayName": "clang-cl Debug (默认)",
+      "inherits": "clang-cl",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "clang-cl-release",
+      "displayName": "clang-cl Release",
+      "inherits": "clang-cl",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PRACTICE_STRICT_WARNINGS": "ON"
+      }
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "MSVC Debug",
+      "inherits": "msvc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "MSVC Release",
+      "inherits": "msvc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PRACTICE_STRICT_WARNINGS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "clang-cl-debug",
+      "configurePreset": "clang-cl-debug",
+      "jobs": 0,
+      "description": "jobs=0 表示由 Ninja 自己决定并行度（等于 nproc+2）"
+    },
+    {
+      "name": "clang-cl-release",
+      "configurePreset": "clang-cl-release",
+      "jobs": 0
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc-debug",
+      "jobs": 0
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release",
+      "jobs": 0
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "clang-cl-debug",
+      "configurePreset": "clang-cl-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 0,
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "clang-cl-release",
+      "configurePreset": "clang-cl-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "msvc-debug",
+      "configurePreset": "msvc-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "msvc-release",
+      "configurePreset": "msvc-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "clang-cl-debug",
+      "description": "一条命令跑完 configure + build + test",
+      "steps": [
+        { "type": "configure", "name": "clang-cl-debug" },
+        { "type": "build", "name": "clang-cl-debug" },
+        { "type": "test", "name": "clang-cl-debug" }
+      ]
+    },
+    {
+      "name": "clang-cl-release",
+      "steps": [
+        { "type": "configure", "name": "clang-cl-release" },
+        { "type": "build", "name": "clang-cl-release" },
+        { "type": "test", "name": "clang-cl-release" }
+      ]
+    },
+    {
+      "name": "msvc-debug",
+      "steps": [
+        { "type": "configure", "name": "msvc-debug" },
+        { "type": "build", "name": "msvc-debug" },
+        { "type": "test", "name": "msvc-debug" }
+      ]
+    }
+  ]
+}

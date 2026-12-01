@@ -1,0 +1,105 @@
+// .vscode/tasks.json
+// 全部任务都只是「调用 CMake Tools 自己」或「调用 cmake 命令行」，
+// 没有 PowerShell / 批处理中间层：配置、构建、测试、清理都是 CMake 的原生动作。
+//
+//   type: "cmake"  -> 由 CMake Tools（ms-vscode.cmake-tools）执行，自动沿用界面里选中的预设
+//   type: "shell"  -> 只有清理 build 目录这一条，用的是 cmake -E（CMake 自带命令）
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🔧 CMake: 构建全部",
+      "type": "cmake",
+      "command": "build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$msCompile"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "⚙ CMake: 重新配置",
+      "type": "cmake",
+      "command": "configure",
+      "problemMatcher": ["$msCompile"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "🧪 CMake: 测试（ctest）",
+      "type": "cmake",
+      "command": "test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "🎯 CMake: 构建当前文件对应的目标",
+      "type": "cmake",
+      "command": "build",
+      "target": "${fileDirnameBasename}_${fileBasenameNoExtension}",
+      "problemMatcher": ["$msCompile"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "🎯 CMake: 构建当前多文件示例（main.cpp）",
+      "type": "cmake",
+      "command": "build",
+      "target": "${fileDirnameBasename}",
+      "problemMatcher": ["$msCompile"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "🗑 CMake: clean（清目标产物）",
+      "type": "cmake",
+      "command": "clean",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "🧹 删除 build 目录（cmake -E）",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["-E", "rm", "-rf", "${workspaceFolder}/build"],
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    }
+  ]
+}

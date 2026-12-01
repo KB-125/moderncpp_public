@@ -1,0 +1,64 @@
+// .vscode/settings.json —— 工程级设置，只影响本文件夹
+{
+  // ---------------- 编辑体验 ----------------
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.associations": {
+    "*.cppm": "cpp",
+    "*.ixx": "cpp"
+  },
+  "editor.tabSize": 4,
+  "editor.insertSpaces": true,
+  "editor.rulers": [100],
+  "editor.formatOnSave": false,
+
+  // ---------------- CMake Tools（唯一的构建控制器）----------------
+  // 配置、构建、运行、调试、测试全部由 CMake Tools 驱动，工程里没有任何 .ps1/.bat 中间层。
+  // 用 CMakePresets.json 里的预设，不再弹 Kit 选择框
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": true,
+  "cmake.saveBeforeBuild": true,
+  // 按 F5 / 点状态栏 ▶ 时，只增量构建"当前选中的 launch target"，不构建全工程
+  "cmake.buildBeforeRun": true,
+  // 把 compile_commands.json 拷到工程根目录，供 IntelliSense / clangd 使用
+  "cmake.exportCompileCommandsFile": true,
+  "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",
+  // 用 Ninja + MSVC 时由 CMake Tools 自动注入 vcvars 环境（不依赖任何外部脚本）。
+  // 选 clang-cl 预设时它是空操作，代价可以忽略，所以直接 always 最省心。
+  "cmake.useVsDeveloperEnvironment": "always",
+  // 状态栏常显：预设 / 构建目标 / launch target / 变体（Debug/Release）
+  "cmake.options.statusBarVisibility": "visible",
+  // ctest 用例同步到「Testing」侧边栏（点一下就能单独跑某个示例）
+  "cmake.testExplorerIntegrationEnabled": true,
+  // ctest 并行度：0 = 按 CPU 核数
+  "cmake.ctest.parallelJobs": 0,
+
+  // ---------------- IntelliSense (ms-vscode.cpptools) ----------------
+  "C_Cpp.default.cppStandard": "c++23",
+  "C_Cpp.default.cStandard": "c17",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+  "C_Cpp.intelliSenseEngine": "default",
+  "C_Cpp.errorSquiggles": "enabled",
+  "C_Cpp.autocompleteAddParentheses": true,
+
+  // 同时装了 clangd 扩展时，默认关掉它，避免和 cpptools 抢诊断/补全。
+  // 想改用 clangd：把下面改成 true，并把 C_Cpp.intelliSenseEngine 设为 "disabled"。
+  "clangd.enable": false,
+
+  // ---------------- 终端 ----------------
+  // 示例程序输出 UTF-8 中文，终端保持 UTF-8 才不会乱码
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "terminal.integrated.env.windows": {
+    "PYTHONIOENCODING": "utf-8"
+  },
+
+  // ---------------- 文件视图 ----------------
+  "files.exclude": {
+    "build/": true
+  },
+  "search.exclude": {
+    "build/": true
+  }
+}

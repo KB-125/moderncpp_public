@@ -29,7 +29,8 @@ project(ModernCppPractice
 # ---------------------------------------------------------------------------
 # 工程级选项（option() 会生成同名 BOOL cache 变量，cmake -D 或 preset 都能改）
 # ---------------------------------------------------------------------------
-option(PRACTICE_BUILD_EXAMPLES     "构建 src/ 下的示例目标"                 ON)
+option(PRACTICE_BUILD_EXAMPLES     "构建 src/ 下的参考示例目标"              ON)
+option(PRACTICE_BUILD_MINE         "构建 mine/ 下自己写的练习目标"           ON)
 option(PRACTICE_ENABLE_PCH         "为 practice_support 生成预编译头"        ON)
 option(PRACTICE_UNITY_BUILD        "多文件示例启用 Unity 构建（合并编译单元）" OFF)
 option(PRACTICE_STRICT_WARNINGS    "警告即错误（/WX）"                      OFF)
@@ -79,6 +80,12 @@ include(Packaging)               # 默认 return()，只有 PRACTICE_ENABLE_INST
 
 if(PRACTICE_BUILD_EXAMPLES)
   add_subdirectory(src)
+endif()
+
+# mine/ 是你的练习区：同样的扫描规则，目标名加 mine_ 前缀，
+# 与 src/ 参考示例互不干扰（详见 mine/README.md）
+if(PRACTICE_BUILD_MINE)
+  add_subdirectory(mine)
 endif()
 
 if(BUILD_TESTING)

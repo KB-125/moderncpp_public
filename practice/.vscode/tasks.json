@@ -52,32 +52,6 @@
       }
     },
     {
-      "label": "🎯 CMake: 构建当前文件对应的目标",
-      "type": "cmake",
-      "command": "build",
-      "target": "${fileDirnameBasename}_${fileBasenameNoExtension}",
-      "problemMatcher": ["$msCompile"],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "showReuseMessage": false
-      }
-    },
-    {
-      "label": "🎯 CMake: 构建当前多文件示例（main.cpp）",
-      "type": "cmake",
-      "command": "build",
-      "target": "${fileDirnameBasename}",
-      "problemMatcher": ["$msCompile"],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": true,
-        "showReuseMessage": false
-      }
-    },
-    {
       "label": "🗑 CMake: clean（清目标产物）",
       "type": "cmake",
       "command": "clean",

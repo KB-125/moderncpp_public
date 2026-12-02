@@ -23,6 +23,25 @@
     ],
     "description": "生成示例骨架：自动带 std/expect 两行元数据"
   },
+  "mine/ 练习骨架（带参考实现路径）": {
+    "scope": "cpp",
+    "prefix": "mine",
+    "body": [
+      "// 第${1:1}章 ${2:主题} —— ${3:一句话结论}",
+      "// std: c++${4:23}",
+      "// expect: ${5:输出里必须出现的文本}",
+      "// 参考实现：src/ch${6:01}_${7:basic_types}/ex01_${8:xxx}.cpp",
+      "#include <cstdio>",
+      "",
+      "int main() {",
+      "    ${0:// 先自己写，卡住再打开参考实现对照}",
+      "    std::puts(\"hello\");",
+      "    return 0;",
+      "}",
+      ""
+    ],
+    "description": "mine/ 下的练习骨架：自动写上对应参考实现的路径，方便先写后对"
+  },
   "只插入标准与断言标记": {
     "scope": "cpp",
     "prefix": "exstd",

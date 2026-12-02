@@ -40,7 +40,8 @@ practice/
 ├─ README.md                   # 本文件
 ├─ cmake/                      # 现代 CMake 的“教学区”，每个文件都带中文讲解
 │  ├─ ProjectOptions.cmake     # practice::options 接口目标（编译选项都挂在这里）
-│  ├─ AddExample.cmake         # practice_add_example()：命名、标准、ctest、输出目录
+│  ├─ AddExample.cmake         # practice_add_example() / practice_glob_examples()
+│  │                           # 命名、标准、ctest、输出目录；src/ 与 mine/ 共用
 │  ├─ CheckCompilerFeatures.cmake # check_cxx_source_compiles 能力探测（<print>/<format>）
 │  ├─ PracticeSummary.cmake    # 配置结束时打印能力与示例清单
 │  ├─ Packaging.cmake          # install / export / find_package（默认关闭）
@@ -48,18 +49,23 @@ practice/
 ├─ libs/                       # 可复用库（示例通过 ALIAS 目标链接）
 │  ├─ practice_support/        # STATIC + FILE_SET headers + 预编译头 + 能力宏
 │  └─ practice_runtime/        # OBJECT 库：UTF-8 控制台 RAII
-├─ src/
-│  ├─ CMakeLists.txt           # GLOB_RECURSE + list(FILTER) + add_subdirectory
+├─ src/                        # 参考示例（我写的，只读对照）
+│  ├─ CMakeLists.txt           # 一行 practice_glob_examples()
 │  ├─ ch01_basic_types/ … ch42_template_misc/   # 按书里 42 章预建好的目录
 │  ├─ ch06_rvalue_ref/app_strbuf/               # 多文件示例（自带 CMakeLists.txt）
 │  └─ scratch/main.cpp         # 随手实验的地方（目标名就叫 scratch）
+├─ mine/                       # 你的练习区（目标名统一 mine_ 前缀）
+│  ├─ CMakeLists.txt           # 同样一行 practice_glob_examples()，只换三个参数
+│  ├─ README.md                # 三步开始 / 对照学习 / 四个开关 / 常见问题
+│  ├─ ch01_basic_types/ … ch42_template_misc/   # 42 章目录（空目录由 .gitkeep 占位）
+│  └─ scratch/main.cpp         # 起步骨架（目标名 mine_scratch）
 ├─ tests/CMakeLists.txt        # CTest 自检：编译器/库/标准
 ├─ samples/consume/            # 用 find_package(ModernCppPractice) 的消费方示例
 └─ .vscode/
-   ├─ tasks.json               # 7 个纯 CMake 任务（type: cmake / cmake -E）
+   ├─ tasks.json               # 5 个纯 CMake 任务（type: cmake / cmake -E）
    ├─ launch.json              # 调试「状态栏选中的 launch target」
    ├─ settings.json            # CMake Tools / IntelliSense / 终端设置
-   └─ cpp.code-snippets        # ex / exstd / exsup 三个骨架片段
+   └─ cpp.code-snippets        # ex / mine / exstd / exsup 四个骨架片段
 ```
 
 编译产物一律在 `build\<预设名>\`，可执行文件在 `build\<预设名>\bin\`。
@@ -92,10 +98,12 @@ practice/
 | `🔧 CMake: 构建全部`（默认构建任务） | `type: cmake` → `build` |
 | `⚙ CMake: 重新配置` | `type: cmake` → `configure` |
 | `🧪 CMake: 测试（ctest）`（默认测试任务） | `type: cmake` → `test` |
-| `🎯 CMake: 构建当前文件对应的目标` | 目标名 = `<目录>_<文件名>` |
-| `🎯 CMake: 构建当前多文件示例（main.cpp）` | 目标名 = `<目录>`（如 `app_strbuf`） |
 | `🗑 CMake: clean` | `type: cmake` → `clean` |
 | `🧹 删除 build 目录` | `cmake -E rm -rf build`（CMake 自带命令） |
+
+> 单个目标不靠任务：在状态栏点目标名（或 `Shift+F7` → `CMake: Build Target` 选一个），
+> 之后 `Ctrl+B` 只构建它，`Ctrl+F5` / `F5` 也只跑它。任务表里刻意没放"按当前文件名
+> 猜目标名"的条目——`src/` 和 `mine/` 的命名前缀不同，猜不准反而添乱，交给状态栏更稳。
 
 ### C. 命令行（等价复现，不经过任何脚本）
 
@@ -110,10 +118,23 @@ cmake --workflow --preset clang-cl-debug          :: configure + build + test �
 
 ---
 
-## 4. 加一个新示例
+## 4. 加一个新示例：参考区 `src/` 还是练习区 `mine/`
 
-1. 在对应章节目录里新建 `.cpp`（文件名小写下划线，如 `ex02_move_ctor.cpp`）。
-2. 输入片段前缀 **`ex`** + Tab，生成带元数据的骨架：
+两个目录的收录规则完全相同（都是 `practice_glob_examples()` 一行调用），
+区别只在"命名空间"，方便你写的东西和参考实现彻底分开：
+
+| 区域 | 用途 | 目标名 | FOLDER | ctest 标签 |
+| --- | --- | --- | --- | --- |
+| `src/` | 我写好的参考实现，对照用，保持干净 | `ch06_rvalue_ref_ex01_move` | `examples/` | `examples` |
+| `mine/` | 你从头写的练习，随便改、随便删 | `mine_ch06_rvalue_ref_ex01_move` | `mine/` | `mine` |
+
+`mine/` 已按 42 章预建好（外加 `scratch/` 草稿区），细节见
+[`mine/README.md`](mine/README.md)。改脏了想还原参考实现：
+`git checkout -- practice/src`。
+
+1. 在 `mine/<章节>/` 里新建 `.cpp`（如 `ex02_move_ctor.cpp`），或把
+   `mine/scratch/main.cpp` 复制过去改名。输入片段前缀 **`mine`** + Tab 生成
+   带"参考实现路径"注释的骨架；前缀 **`ex`** + Tab 生成通用骨架：
 
 ```cpp
 // 第6章 右值引用（C++11）
@@ -126,19 +147,43 @@ int main() {
 }
 ```
 
-3. 保存。`src/CMakeLists.txt` 用的是
+2. 保存。`src/CMakeLists.txt` 与 `mine/CMakeLists.txt` 都只有一行
+   `practice_glob_examples(...)`，内部用
    `file(GLOB_RECURSE ... CONFIGURE_DEPENDS)`，文件**新增/删除**时 CMake 会自动重新配置，
    新目标立刻出现在 CMake 侧边栏和状态栏的目标列表里，不需要改任何构建脚本。
+3. 状态栏选目标（敲 `mine_` 只剩自己的）→ `Ctrl+B` 构建 → `Ctrl+F5` 运行 / `F5` 调试。
+
+### 只编一半，迭代更快
+
+| 目的 | 命令 |
+| --- | --- |
+| 两边都编（默认） | `cmake --preset clang-cl-debug` |
+| 只编自己的练习（参考示例不进构建） | `cmake --preset clang-cl-debug -DPRACTICE_BUILD_EXAMPLES=OFF` |
+| 只编参考示例 | `cmake --preset clang-cl-debug -DPRACTICE_BUILD_MINE=OFF` |
+
+开关是缓存变量，一直有效；改回默认就把 `-D...` 去掉重新 configure。
+只编一部分时建议删掉 `build/<preset>` 再配置，避免 `build/bin` 里残留旧产物看着乱。
+
+### 只跑自己的测试
+
+```powershell
+ctest --preset clang-cl-debug -L mine        # mine/ 的示例
+ctest --preset clang-cl-debug -L examples    # src/ 的参考示例
+```
 
 ### 目标命名规则（需要按名字构建/运行时用）
 
 | 源文件 | 目标名 |
 | --- | --- |
 | `src/ch20_structured_binding/ex01_structured_binding.cpp` | `ch20_structured_binding_ex01_structured_binding` |
+| `mine/ch20_structured_binding/ex01_structured_binding.cpp` | `mine_ch20_structured_binding_ex01_structured_binding` |
 | `src/scratch/main.cpp` | `scratch`（`main.cpp` 用目录名） |
-| `src/ch06_rvalue_ref/app_strbuf/`（多文件示例） | `app_strbuf` |
+| `mine/scratch/main.cpp` | `mine_scratch` |
+| `src/ch06_rvalue_ref/app_strbuf/`（多文件示例） | `app_strbuf`（由该目录的 `CMakeLists.txt` 定义） |
+| `mine/ch06_rvalue_ref/app_xxx/`（多文件示例） | 自己定义，建议 `mine_app_xxx` |
 
-发现规则在 `cmake/AddExample.cmake` 里，改规则只需要改那一处。
+发现规则在 `cmake/AddExample.cmake` 里（`BASE_DIR` / `PREFIX` / `GROUP` / `LABEL`
+四个参数），改规则只需要改那一处。
 
 ### 每个文件的元数据注释
 
@@ -147,7 +192,8 @@ int main() {
 // expect: 文本    -> 生成 CTest 的 PASS_REGULAR_EXPRESSION，输出里必须出现这段文本
 ```
 
-两行都是**配置期**读取的（`file(READ ... LIMIT 400)` + 正则），所以：
+两行都是**配置期**读取的（`file(READ ... LIMIT 1024)` + 正则，所以请写在文件开头
+1KB 之内），因此：
 
 - **文件增删**：`CONFIGURE_DEPENDS` 会自动重新配置；
 - **只改注释**：需要手动 `CMake: Configure`（状态栏或命令面板），或跑一次

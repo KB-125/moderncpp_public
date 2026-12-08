@@ -1,7 +1,77 @@
+# =============================================================================
+# ModernCppPracticeConfig.cmake.in —— find_package() 的入口模板
+# =============================================================================
+#
+# 这是一个**模板**，由 cmake/Packaging.cmake 里的
+# configure_package_config_file() 处理，生成到 <build>/ModernCppPracticeConfig.cmake，
+# 再被 install(FILES ...) 装到 <prefix>/lib/cmake/ModernCppPractice/ 下。
+#
+# ⚠ 写这个文件有一条铁律：**除了下面那一行真正的占位符，正文里不要再出现由
+#   "at 符号" 包起来的名字**。configure_package_config_file() 做的是纯粹的文本
+#   替换 —— 它会替换文件里每一处 PACKAGE_INIT 形式的 token，未定义的 token 会被
+#   替换成空串。所以像 "用 at 符号把 PACKAGE_INIT 包起来" 这种说法，一旦真
+#   把那个 token 写进注释，注释就会被整段展开代码撕成两半，生成的 Config 文件
+#   里留下半句孤零零的中文。本文件因此只在注释里用文字描述，从不复写 token。
+#
+# 名字为什么必须长这样：
+#   find_package(ModernCppPractice) 走 Config 模式时，会在
+#   <prefix>/(lib|share)/cmake/ModernCppPractice/ 里找三个候选名：
+#       ModernCppPracticeConfig.cmake        ← 本文件生成物（首选）
+#       moderncpppractice-config.cmake       ← 全小写的备用名
+#       ModernCppPracticeConfigVersion.cmake ← 版本文件，由 find_package 自己读，
+#                                              不需要在这里 include
+#   包名（ModernCppPractice）与文件名必须对得上，否则 find_package 找不到。
+#
+# 文件里只有三件事：展开初始化代码、include 目标定义、检查组件。真正搬运
+# 目标的魔法全在 Targets.cmake 里 —— 本文件只负责"把它接进来"。
+# =============================================================================
+
 @PACKAGE_INIT@
 
+# 上面这一行是唯一的占位符，会被替换成一段标准初始化代码（生成物里紧跟着有一大段
+# "####### Expanded from ... #######" 的说明，提示"本文件由工具生成，直接改会
+# 在下次 configure 时被覆盖"）。展开后提供四样东西：
+#
+#   1) PACKAGE_PREFIX_DIR 变量
+#      从本文件的安装位置（INSTALL_DESTINATION = lib/cmake/ModernCppPractice）回退
+#      三级算出前缀。生成出来就是（本机实测原文）：
+#        get_filename_component(PACKAGE_PREFIX_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../" ABSOLUTE)
+#      ../../.. 的层数由 configure_package_config_file() 按 INSTALL_DESTINATION 的
+#      深度自动算，所以 PACKAGE_PREFIX_DIR 恰好等于 --prefix 给的那个目录，与具体
+#      路径无关 —— 整个安装目录可以整体搬走，这就是"可重定位（relocatable）"包。
+#
+#   2) set_and_check(<var> <path>) 宏
+#      set 之后检查路径是否存在，**不存在就 message(FATAL_ERROR)**（不是把
+#      <包名>_FOUND 置假 —— 这点常被记错，本机生成的展开代码里写得很清楚）。
+#      它适合"这个包自带的文件必须存在"的场景；本工程没用到，因为唯一的相对
+#      路径（Targets.cmake）直接用 include 引入，缺失时 include 自己会报错。
+#
+#   3) check_required_components(<包名>) 宏（见文件末尾）
+#
+#   4) 一段把 CMAKE_CURRENT_LIST_DIR 等临时变量 unset 的收尾逻辑，避免污染调用方
+#      的 CMake 变量作用域。
+
 # find_package(ModernCppPractice) 的入口：只需要把导出文件 include 进来
+#
+# 用 ${CMAKE_CURRENT_LIST_DIR} 而不是写死的绝对路径：这一行在生成时保持原样，
+# 运行期才由 find_package 展开，于是"包被搬到哪都行"。
+# Targets.cmake 里一次完成三件事：
+#   add_library(practice::support STATIC IMPORTED)          ← 创建导入目标
+#   set_target_properties(... IMPORTED_LOCATION_DEBUG ...)  ← 指向安装树里的 .lib
+#   set_target_properties(... INTERFACE_INCLUDE_DIRECTORIES ...) ← 指向 <prefix>/include
+# include 之后，practice::support / practice::options 就能像普通目标一样被
+# target_link_libraries 链接。
 include("${CMAKE_CURRENT_LIST_DIR}/ModernCppPracticeTargets.cmake")
 
 # 检查调用方要求的组件（本工程目前没有可选组件，保留模板以便扩展）
+#
+# 这个宏展开后就是（本机实测）：遍历 <包名>_FIND_COMPONENTS，若某个组件的
+# <包名>_<组件>_FOUND 为假、且该组件是 REQUIRED 的，就把 <包名>_FOUND 置假。
+# 于是 find_package(ModernCppPractice REQUIRED COMPONENTS foo) 在本工程里会失败
+# —— 因为没有任何地方 set ModernCppPractice_foo_FOUND。
+# 将来要加组件，两条路：
+#   · 真组件：find_dependency(某依赖) 拉进来，再 set(..._FOUND TRUE)；
+#   · 假组件：直接在本文件里按条件 set(ModernCppPractice_<组件>_FOUND TRUE)。
+# 注意 find_dependency 需要先 include(CMakeFindDependencyMacro)，且它会把
+# REQUIRED/QUIET/COMPONENTS 等参数原样传递给内层 find_package。
 check_required_components(ModernCppPractice)

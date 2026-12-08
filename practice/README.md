@@ -265,6 +265,32 @@ C++23 的 `<print>` 需要较新的标准库。`cmake/CheckCompilerFeatures.cmak
 
 ---
 
+## 7.5 机制讲解索引（注释里的"原理课"在哪）
+
+想系统理解这套 CMake 的机制，不必四处翻；下面每一条都是 CMakeLists.txt 里的
+注释块，按"从调用方到原理"排好序：
+
+| 想搞清楚的问题 | 去哪读 |
+| --- | --- |
+| CMake 的四个阶段（configure / generate / build / install）各自做什么、命令属于哪个阶段 | `CMakeLists.txt` 顶部"机制速查" |
+| 变量作用域（目录 / 函数 / include）与"目标全局可见"的区别 | 同上，B 段 |
+| 策略与 `cmake_minimum_required(VERSION 3.25...4.3)` 的语义 | 同上，C 段 |
+| `PRIVATE / PUBLIC / INTERFACE` 各自传播什么、为什么导出文件会受影响 | `cmake/ProjectOptions.cmake` 顶部表格 |
+| 生成器表达式为什么不能在 `if()` 里判断、什么时候求值 | 同上，genex 段 |
+| `try_compile` 怎么探测编译器能力、缓存为什么会让探测"说谎" | `cmake/CheckCompilerFeatures.cmake` 顶部 |
+| 一个 `.cpp` 怎么变成一个目标 + 一条测试（含 `CONFIGURE_DEPENDS` 机制） | `cmake/AddExample.cmake` 顶部 1~3 节 |
+| `// std:` `// expect:` 标记的正则与转义细节 | 同文件 `practice_read_markers()` |
+| `ctest` 如何把散落各处的 `add_test` 收成一棵树、判定规则与常用属性 | `tests/CMakeLists.txt` 末尾"机制附录" |
+| `add_test` 的 `COMMAND` 写目标名 vs 写命令的差别 | 同附录第 2 条 |
+| install 分几个阶段、装完的目录长什么样 | `cmake/Packaging.cmake` 第 0~1 节 |
+| 导出集合为什么必须完整（PUBLIC 依赖不能漏） | 同文件第 3 节 |
+| `find_package` 的搜索算法、`<Name>_DIR` 缓存陷阱、版本文件契约、组件检查 | 同文件第 3.5 节 |
+| `FILE_SET headers` 与 `install(TARGETS ... FILE_SET)` 的配合 | `libs/practice_support/CMakeLists.txt` |
+| 为什么 OBJECT 库不需要 install、将来要导出要补什么 | `libs/practice_runtime/CMakeLists.txt` |
+| `@PACKAGE_INIT@` 展开后提供了什么、`check_required_components` 怎么收尾 | `cmake/ModernCppPracticeConfig.cmake.in` |
+| 消费方视角：`find_package` + 链接 IMPORTED 目标 | `samples/consume/CMakeLists.txt` |
+| 多文件示例为什么必须手写 `CMakeLists.txt`、OBJECT 库怎么复用 | `src/ch06_rvalue_ref/app_strbuf/CMakeLists.txt` |
+
 ## 8. 现代 CMake 特性地图
 
 这一节的目的是“顺手学会现代 CMake”：练习工程的构建脚本本身就是教材，每个特性都能在
@@ -274,7 +300,7 @@ C++23 的 `<print>` 需要较新的标准库。`cmake/CheckCompilerFeatures.cmak
 | --- | --- | --- |
 | `cmake_minimum_required(VERSION 3.25...4.3)` | `CMakeLists.txt` | 版本范围：最低要求 + 策略上限，比单值写法更明确 |
 | `project(... VERSION DESCRIPTION HOMEPAGE_URL LANGUAGES)` | `CMakeLists.txt` | 工程元信息集中声明，`${PROJECT_VERSION}` 可复用 |
-| `option()` + `if()` 开关 | `CMakeLists.txt` | 6 个开关：示例、PCH、Unity、严格警告、clang-tidy、install |
+| `option()` + `if()` 开关 | `CMakeLists.txt` | 7 个开关：示例、练习区、PCH、Unity、严格警告、clang-tidy、install |
 | 目标（target）与 `ALIAS` | `ProjectOptions.cmake`、`libs/*` | `practice::options` 这类带命名空间的别名，杜绝全局变量传参 |
 | `target_compile_features` vs `CXX_STANDARD` | `AddExample.cmake` | 特性驱动 vs 标准驱动；示例里演示“最低要求”的陷阱 |
 | `target_include_directories` + `$<BUILD_INTERFACE>`/`$<INSTALL_INTERFACE>` | `ProjectOptions.cmake` | 构建树与安装树用不同 include 路径 |
@@ -294,7 +320,7 @@ C++23 的 `<print>` 需要较新的标准库。`cmake/CheckCompilerFeatures.cmak
 | `cmake_language(DEFER CALL ...)` | `CMakeLists.txt` | 把汇总打印推迟到所有子目录处理完之后 |
 | `set_property(GLOBAL ...)` | `AddExample.cmake` | 自定义全局属性收集示例清单，供 DEFER 汇总 |
 | `set_property(TARGET ... PROPERTY FOLDER)` | `*` | 让 IDE 里的目标树分组 |
-| `install(TARGETS ... EXPORT)` + `install(EXPORT ... NAMESPACE ...)` | `Packaging.cmake`、`libs/*` | 导出集合 + 命名空间，install 后仍是 `practice::support` |
+| `install(TARGETS ... EXPORT)` + `install(EXPORT ... NAMESPACE ...)` | `libs/*`、`ProjectOptions.cmake`、`Packaging.cmake` | 各目标自己登记导出集合，`Packaging.cmake` 统一翻译成带 `practice::` 命名空间的 Targets 文件 |
 | `write_basic_package_version_file` / `configure_package_config_file` | `Packaging.cmake` | 生成 `ModernCppPracticeConfig.cmake`，支持 `find_package(... 0.2 REQUIRED)` |
 | `GNUInstallDirs` | `Packaging.cmake` | 安装路径用 `CMAKE_INSTALL_LIBDIR` 等标准变量 |
 | `add_test` / `set_tests_properties` | `AddExample.cmake`、`tests/` | 标签、超时、正则断言，全部汇总到 ctest |

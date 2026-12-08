@@ -16,6 +16,31 @@
 #      普通 set() 就落在顶层目录作用域，之后 add_subdirectory() 的子目录都能读到。
 # =============================================================================
 
+# ---------------------------------------------------------------------------
+# 机制：try_compile 家族在 configure 阶段到底做了什么
+# ---------------------------------------------------------------------------
+# check_cxx_source_compiles(CODE VAR) 不是一个"查表"函数 —— 它真的会跑编译器：
+#
+#   1) 在 <build>/CMakeFiles/CMakeScratch/TryCompile-xxxx/ 下临时生成一个极小的
+#      工程（CMakeLists.txt + 被测源码），用**当前工具链、当前生成器、当前
+#      CMAKE_CXX_FLAGS/CMAKE_CXX_STANDARD** 去配置并编译链接它；
+#   2) 编过 → VAR=1；编不过 → VAR 为空串（不是 0，所以判断要写 if("${VAR}")）；
+#   3) 结果写进 CMakeCache（INTERNAL 类型），**第二次 configure 直接命中缓存**，
+#      不再付出编译时间。
+#
+# 由此带来两个必须知道的后果：
+#   · 缓存会骗人。改了编译器、改了 CMAKE_CXX_FLAGS、升级了标准库，探测结果不会
+#     自动失效 —— 因为缓存里已经有值。要重测就清缓存键：
+#        cmake -U "PRACTICE_HAS_*" ...
+#     这是"我明明加了 -std=c++23 还是说没有 <print>"这类问题的根源。
+#   · try_compile 只保证"能编能链"，不保证"能跑"；需要运行时行为用
+#     check_cxx_source_runs，而它在交叉编译下不可用（产物无法在本机执行）。
+#
+# 想亲眼看临时工程长什么样：configure 时加 --debug-trycompile，CMake 会保留
+# TryCompile-* 目录并打印路径。3.26+ 还会把每次探测的完整日志写进
+# <build>/CMakeFiles/CMakeConfigureLog.yaml，翻它比翻屏滚日志省事。
+# ---------------------------------------------------------------------------
+
 option(PRACTICE_CHECK_COMPILER_FEATURES "配置阶段探测编译器能力（结果缓存在 CMakeCache）" ON)
 
 # include() 的脚本里可以用 return() 提前退出，比把整段包进 if() 更好读

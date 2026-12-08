@@ -22,6 +22,22 @@ add_library(practice_options INTERFACE)
 add_library(practice::options ALIAS practice_options)
 
 # ---------------------------------------------------------------------------
+# EXPORT_NAME：决定"导出/安装之后叫什么名字"
+#
+#   add_library 的真实名字 : practice_options   （工程内部带前缀，避免与使用方的
+#                                               同名目标撞车，比如别人的 options）
+#   ALIAS 名               : practice::options  （只在本源码树里有效）
+#   EXPORT_NAME 属性       : options            （install(EXPORT ... NAMESPACE practice::)
+#                                               之后拼成 practice::options）
+#
+# 名字经常被弄混，记住这条：**ALIAS 不会被 install/export 带走**，安装树里的名字
+# 只由 EXPORT_NAME + NAMESPACE 决定。不写 EXPORT_NAME 会怎样？导出名会退化成
+# practice::practice_options —— 源码里写 practice::options 的代码一进安装树就找不到
+# 目标。所以 ALIAS 与 EXPORT_NAME 必须成对设计，两边才都是 practice::options。
+# （本文件末尾的 install(TARGETS practice_options EXPORT ...) 就是靠这个属性对齐的。）
+set_target_properties(practice_options PROPERTIES EXPORT_NAME options)
+
+# ---------------------------------------------------------------------------
 # 语言标准
 #
 # 这里只声明"最低地板"，因为 compile feature 与目标的 CXX_STANDARD 属性
@@ -33,10 +49,68 @@ target_compile_features(practice_options INTERFACE cxx_std_11)
 
 # ---------------------------------------------------------------------------
 # 头文件搜索路径：BUILD_INTERFACE / INSTALL_INTERFACE 成对出现
+#
+# 为什么必须用生成器表达式包着？因为同一个目标要活在两种世界里：
+#   构建树：头文件在 <源码树>/include，路径是绝对路径，且只对"本工程编出来的
+#           目标"有意义；
+#   安装树：头文件被 install 到 <prefix>/include，若把源码树的绝对路径写进导出
+#           文件，使用方机器上根本没有那个目录 —— CMake 会直接报错拒绝生成。
+# $<BUILD_INTERFACE:...> 只写进"构建期"的用法要求；
+# $<INSTALL_INTERFACE:...> 只写进 install(EXPORT) 生成的 Targets.cmake，
+# 并且是相对 ${_IMPORT_PREFIX} 的路径（安装后由 CMake 自己拼成绝对路径）。
+#
+# 注：${PROJECT_SOURCE_DIR}/include 这个目录本工程目前并不存在（没有工程级的
+# include/ 目录；真正的公共头放在各库自己的 include/practice/ 下，由该库用
+# FILE_SET 或 target_include_directories 带出去）。
+# BUILD_INTERFACE 里不存在的目录会被静默忽略，所以这里留着是为了演示"接口库
+# 给公共头目录留位置"的常规写法；将来真加 include/ 目录，什么都不用改。
+# 安装后会看到 Targets.cmake 里这个目标的 INTERFACE_INCLUDE_DIRECTORIES 出现
+# **两次** ${_IMPORT_PREFIX}/include（本机实测）：
+#   一次来自这里的 $<INSTALL_INTERFACE:include>；
+#   另一次来自文件末尾 install(TARGETS ... INCLUDES DESTINATION include)。
+# 重复无害（CMake 取用时会去重），但要知道第二个来源，否则会以为是写错了。
+# 对比 libs/practice_support：那边重复的两条来自 FILE_SET 的 DESTINATION 与
+# 这里的 INSTALL_INTERFACE，机制不同、效果一样。
 # ---------------------------------------------------------------------------
 target_include_directories(practice_options INTERFACE
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
+
+# ---------------------------------------------------------------------------
+# 机制：PRIVATE / PUBLIC / INTERFACE 三元组到底在传播什么
+# ---------------------------------------------------------------------------
+# 这三个关键字不是"访问权限"，而是"这条用法要求，谁需要它"：
+#
+#   ┌──────────────────┬──────────────┬──────────────┬──────────────┐
+#   │ 写在哪个命令上    │ 自己编译时用  │ 传给链接我的人 │ 出现在导出文件 │
+#   ├──────────────────┼──────────────┼──────────────┼──────────────┤
+#   │ PRIVATE          │      ✓       │      ✗       │      ✗       │
+#   │ PUBLIC           │      ✓       │      ✓       │      ✓       │
+#   │ INTERFACE        │      ✗       │      ✓       │      ✓       │
+#   └──────────────────┴──────────────┴──────────────┴──────────────┘
+#
+#   例：target_include_directories(lib PUBLIC include)
+#       → 编译 lib 时 -I include；链接 lib 的人也会自动 -I include；
+#         因为 PUBLIC，install(EXPORT) 时它进 INTERFACE_INCLUDE_DIRECTORIES。
+#   而 target_include_directories(lib PRIVATE src)
+#       → 只影响 lib 自己，使用方看不到（内部实现目录）。
+#   INTERFACE 是给"自己没有源文件"的库用的：纯头文件库、纯开关库（本文件里的
+#   practice::options 就是这种：它一个 .cpp 都没有，全部要求都靠 INTERFACE 传播）。
+#
+# 依赖传播是**传递闭包**的：A PUBLIC B、B PUBLIC C ⇒ 链接 A 的人自动拿到 C 的
+# 整套要求。这也是"导出集合必须完整"的根源（A 的接口里写着 B，导出时 B 缺了，
+# 使用方链接 A 就会指向一个不存在的目标）—— 详见 cmake/Packaging.cmake 第 3 节。
+# ---------------------------------------------------------------------------
+# 机制：生成器表达式（genex）的求值时机
+#   $<...> 不是配置期展开的，它只是一个**占位字符串**被写进构建文件；真正求值
+#   发生在 generate 阶段（甚至更晚，$<TARGET_FILE:...> 这类要等链接路径确定）。
+#   三条推论：
+#     1) if() 里不能判断 genex（那时它还是个字符串），只能判断 MSVC/编译器 ID 之类；
+#     2) genex 可以引用"配置"（$<CONFIG:Debug>）、"语言"（$<COMPILE_LANGUAGE:CXX>）、
+#        "目标属性"（$<TARGET_PROPERTY:...>）—— 这些在配置期根本不知道；
+#     3) 写错嵌套括号不会立刻报错，而是在 generate 阶段抛
+#        "Error evaluating generator expression"，排错时看构建文件比看 CMakeLists 快。
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # 生成器表达式示例 1：按配置切换宏
@@ -85,8 +159,12 @@ endif()
 
 # ---------------------------------------------------------------------------
 # 生成器表达式示例 2：按配置 + 语言设置优化级别
-#   $<COMPILE_LANGUAGE:CXX> 让这套开关只作用于 C++ 编译，
+#   $<COMPILE_LANGUAGE:CXX> 让这套开关只作用于 C++ 编译（同目录将来若有 C
+#   源文件或 CUDA/ASM，不会被这些开关波及）；
 #   $<CONFIG:...> 让 Debug/Release 各走各的，不需要再动 CMAKE_CXX_FLAGS_*。
+# 注意 /Od 与 /O2 是 MSVC 风格开关：本工程的默认工具链是 clang-cl，clang-cl
+# 接受它们；若换成 GNU/Clang(GNU 前端)，这两个表达式会因为"未知选项"而失败，
+# 那时应改成 -O0 / -O2（genex 无法按编译器切换，只能在外面用 if(MSVC) 分开）。
 # ---------------------------------------------------------------------------
 target_compile_options(practice_options INTERFACE
   $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CONFIG:Debug>>:/Od>
@@ -128,6 +206,25 @@ set_property(TARGET practice_options PROPERTY FOLDER "meta")
 # 顶层 cmake/Packaging.cmake 只负责 install(EXPORT ...) 与配置文件。
 # 这里用同一个导出集合名 ModernCppPracticeTargets 把多个库汇总成一个
 # ModernCppPracticeTargets.cmake，供 find_package 使用。
+#
+# 三个参数逐个说：
+#   EXPORT ModernCppPracticeTargets
+#       —— 登记进集合。这个名字必须与 libs/practice_support 和 Packaging.cmake
+#          里的写法**逐字相同**，否则生成阶段会报
+#          "requires target ... that is not in any export set"。
+#   INCLUDES DESTINATION <dir>
+#       —— 专门给 INTERFACE 库用的简写：等价于
+#          target_include_directories(practice_options INTERFACE
+#            $<INSTALL_INTERFACE:<dir>>)。
+#          因为 INTERFACE 库没有产物可装（没有 ARCHIVE/LIBRARY/RUNTIME），
+#          install(TARGETS) 对它唯一的实质作用就是"把用法要求写进导出文件"。
+#          这也是上面 Targets.cmake 里 include 路径出现两次的第二个来源。
+#   没有 FILE_SET headers / 没有 ARCHIVE 等 —— INTERFACE 库没有文件可装，
+#      带头文件的是 practice_support 那一侧。
+# 重要：本目标之所以必须被导出，不是因为"想装它"，而是因为
+# practice_support 的 PUBLIC 依赖指向它（导出集合完整性约束，详见
+# cmake/Packaging.cmake 第 3 节）。去掉这段 install，PRACTICE_ENABLE_INSTALL=ON
+# 时整个配置会失败。
 # ---------------------------------------------------------------------------
 if(PRACTICE_ENABLE_INSTALL)
   include(GNUInstallDirs)

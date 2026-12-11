@@ -9,6 +9,7 @@ int main() {
     //std::puts("hello");
     // C++11 新增的整型：long long 至少 64 位
     long long int_least_64 = 1LL<<40;
-    unsigned long long uint_leas64 = 1ULL << 63;
+    unsigned long long uint_least64 = 1ULL << 63;
+
     return 0;
 }
